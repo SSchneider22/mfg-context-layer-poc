@@ -1,0 +1,88 @@
+object_name,column_name,data_type,description,allowed_values,semantic_view,semantic_view_name,semantic_view_kind,ontology_ref
+DIM_SUPPLIER,supplier_id,NUMBER,仕入先ID（主キー）,,,,,Core.Supplier.supplierId
+DIM_SUPPLIER,supplier_nm,VARCHAR,仕入先名,,SV_PROCUREMENT,supplier.supplier_name,dimension,Core.Supplier.name
+DIM_SUPPLIER,region_cd,VARCHAR,仕入先の地域,DOMESTIC（国内）/OVERSEAS（海外）,SV_PROCUREMENT,supplier.supplier_region,dimension,Core.Supplier.region
+DIM_SUPPLIER,group_company_flg,BOOLEAN,グループ会社の仕入先か,TRUE/FALSE,SV_PROCUREMENT,supplier.is_group_company,dimension,Core.Supplier.isGroupCompany
+DIM_PART,part_id,NUMBER,部品ID（主キー）,,,,,Core.Part.partId
+DIM_PART,part_nm,VARCHAR,部品名,,SV_PROCUREMENT / SV_PRODUCTION,part.part_name,dimension,Core.Part.name
+DIM_PART,category_cd,VARCHAR,部品区分,ELECTRONIC/MECHANICAL/RESIN,SV_PROCUREMENT,part.part_category,dimension,Core.Part.category
+DIM_PART,sourcing_cd,VARCHAR,調達区分,PURCHASED（購買品）/MADE（自製）,SV_PROCUREMENT / SV_PRODUCTION,part.part_sourcing,dimension,Core.Part.sourcing
+DIM_PART,prototype_flg,BOOLEAN,試作品の部品か,TRUE/FALSE,SV_PROCUREMENT / SV_PRODUCTION,part.is_prototype,dimension,Core.Part.isPrototype
+DIM_PART,safety_stock_qty,NUMBER,安全在庫数量,,SV_PRODUCTION,part.safety_stock_qty,dimension,Core.Part.safetyStockQty
+DIM_PRODUCT,product_id,VARCHAR,製品ID（主キー）,,,,,Core.Product.productId
+DIM_PRODUCT,product_nm,VARCHAR,製品名,,SV_PRODUCTION,product.product_name,dimension,Core.Product.name
+DIM_PRODUCT,product_family_cd,VARCHAR,製品群,CONTROLLER/SENSOR/MOTOR/GEAR,SV_PRODUCTION,product.product_family,dimension,Core.Product.productFamily
+DIM_PRODUCT,prototype_flg,BOOLEAN,試作品の製品か,TRUE/FALSE,SV_PRODUCTION,product.is_prototype_product,dimension,Core.Product.isPrototype
+DIM_PLANT,plant_cd,VARCHAR,工場コード（主キー）,P01/P02/P03,,,,Core.Plant.plantCode
+DIM_PLANT,plant_nm,VARCHAR,工場名,,SV_PRODUCTION,plant.plant_name,dimension,Core.Plant.name
+DIM_LINE,line_id,VARCHAR,ラインID（主キー）,L01〜L06,,,,Core.Line.lineId
+DIM_LINE,line_nm,VARCHAR,ライン名,,SV_PRODUCTION,line.line_name,dimension,Core.Line.name
+DIM_LINE,plant_cd,VARCHAR,所属する工場コード,,,,,Core.Line.plantCode
+DIM_BOM,product_id,VARCHAR,製品ID,,,,,Core.BomLine.productId
+DIM_BOM,part_id,NUMBER,部品ID,,,,,Core.BomLine.partId
+DIM_BOM,qty_per_unit,NUMBER,製品1台あたりの使用数量,,,,,Core.BomLine.qtyPerUnit
+DIM_PART_SOURCE,part_id,NUMBER,部品ID,,,,,Core.PartSource.partId
+DIM_PART_SOURCE,supplier_id,NUMBER,仕入先ID,,,,,Core.PartSource.supplierId
+DIM_PART_SOURCE,std_lead_time_days,NUMBER,標準リードタイム（日）,,,,,Core.PartSource.stdLeadTimeDays
+DIM_PART_SOURCE,primary_flg,BOOLEAN,主仕入先か,TRUE/FALSE,,,,Core.PartSource.isPrimary
+FCT_PURCHASE_ORDER_LINE,po_line_id,NUMBER,発注明細ID（主キー）,,,,,Procurement.PurchaseOrderLine.poLineId
+FCT_PURCHASE_ORDER_LINE,supplier_id,NUMBER,仕入先ID,,,,,Procurement.PurchaseOrderLine.supplierId
+FCT_PURCHASE_ORDER_LINE,part_id,NUMBER,部品ID,,,,,Procurement.PurchaseOrderLine.partId
+FCT_PURCHASE_ORDER_LINE,plant_cd,VARCHAR,納入先工場コード,P01/P02/P03,SV_PROCUREMENT,po_line.plant_code,dimension,Procurement.PurchaseOrderLine.plantCode
+FCT_PURCHASE_ORDER_LINE,order_date,DATE,発注日,,,,,Procurement.PurchaseOrderLine.orderDate
+FCT_PURCHASE_ORDER_LINE,requested_date,DATE,希望納期（発注時にこちらが希望した納期）,,,,,Procurement.PurchaseOrderLine.requestedDate
+FCT_PURCHASE_ORDER_LINE,promised_date,DATE,回答納期（仕入先が回答した納期）,,SV_PROCUREMENT,po_line.due_month（年月に変換）,dimension,Procurement.PurchaseOrderLine.promisedDate
+FCT_PURCHASE_ORDER_LINE,order_qty,NUMBER,発注数量,,,,,Procurement.PurchaseOrderLine.orderQty
+FCT_PURCHASE_ORDER_LINE,unit_price_jpy,NUMBER,単価（円）,,,,,Procurement.PurchaseOrderLine.unitPriceJpy
+FCT_PURCHASE_ORDER_LINE,status_cd,VARCHAR,発注明細の状態,OPEN（入荷未完了）/CLOSED（入荷完了）/CANCELLED（キャンセル）,SV_PROCUREMENT,po_line.order_status,dimension,Procurement.PurchaseOrderLine.status
+FCT_GOODS_RECEIPT,receipt_id,NUMBER,入荷ID（主キー）,,,,,Procurement.GoodsReceipt.receiptId
+FCT_GOODS_RECEIPT,po_line_id,NUMBER,発注明細ID,,,,,Procurement.GoodsReceipt.poLineId
+FCT_GOODS_RECEIPT,receipt_date,DATE,入荷日,,,,,Procurement.GoodsReceipt.receiptDate
+FCT_GOODS_RECEIPT,received_qty,NUMBER,入荷数量,,,,,Procurement.GoodsReceipt.receivedQty
+FCT_GOODS_RECEIPT,accepted_qty,NUMBER,合格数量,,,,,Procurement.GoodsReceipt.acceptedQty
+FCT_GOODS_RECEIPT,rejected_qty,NUMBER,不合格数量,,,,,Procurement.GoodsReceipt.rejectedQty
+VW_PO_LINE_DELIVERY,last_receipt_date,DATE,最終入荷日。分納は最後の入荷日。入荷なしはNULL,,SV_PROCUREMENT,po_line.delay_days_vs_promised / po_line.delay_days_vs_requested の算出元,dimension,Procurement.PurchaseOrderLine.lastReceiptDate
+VW_PO_LINE_DELIVERY,order_amount_jpy,NUMBER,発注金額（発注数量×単価）,,SV_PROCUREMENT,po_line.total_order_amount_jpy,metric(SUM),Procurement.PurchaseOrderLine.orderQty
+VW_PO_LINE_DELIVERY,accepted_amount_jpy,NUMBER,検収金額（合格数量×単価）,,SV_PROCUREMENT,po_line.total_accepted_amount_jpy,metric(SUM),Procurement.GoodsReceipt.acceptedQty
+VW_PO_LINE_DELIVERY,received_qty_total,NUMBER,入荷数量の合計,,SV_PROCUREMENT,po_line.total_received_qty,metric(SUM),Procurement.GoodsReceipt.receivedQty
+VW_PO_LINE_DELIVERY,rejected_qty_total,NUMBER,不合格数量の合計,,SV_PROCUREMENT,po_line.total_rejected_qty,metric(SUM),Procurement.GoodsReceipt.rejectedQty
+SV_PROCUREMENT,po_line.po_line_count,-,発注明細の件数,,SV_PROCUREMENT,po_line.po_line_count,metric(COUNT),Procurement.PurchaseOrderLine.poLineId
+SV_PROCUREMENT,po_line.delay_days_vs_promised,-,最終入荷日 − 回答納期（日）。マイナスは早着。入荷なしはNULL,,SV_PROCUREMENT,po_line.delay_days_vs_promised,dimension,Procurement.PurchaseOrderLine.delayDaysVsPromised
+SV_PROCUREMENT,po_line.delay_days_vs_requested,-,最終入荷日 − 希望納期（日）。マイナスは早着。入荷なしはNULL,,SV_PROCUREMENT,po_line.delay_days_vs_requested,dimension,Procurement.PurchaseOrderLine.delayDaysVsRequested
+FCT_INVENTORY_SNAPSHOT,snapshot_date,DATE,在庫の基準日（月末）,2026-09-30/2026-10-31,SV_PRODUCTION,inventory.snapshot_date,dimension,Inventory.InventorySnapshot.snapshotDate
+FCT_INVENTORY_SNAPSHOT,plant_cd,VARCHAR,工場コード,,,,,Inventory.InventorySnapshot.plantCode
+FCT_INVENTORY_SNAPSHOT,part_id,NUMBER,部品ID,,,,,Inventory.InventorySnapshot.partId
+FCT_INVENTORY_SNAPSHOT,on_hand_qty,NUMBER,在庫数量,,SV_PRODUCTION,inventory.total_on_hand_qty,metric(SUM),Inventory.InventorySnapshot.onHandQty
+FCT_PRODUCTION_ORDER,prod_order_id,NUMBER,製造指図ID（主キー）,,,,,Production.ProductionOrder.prodOrderId
+FCT_PRODUCTION_ORDER,product_id,VARCHAR,製品ID,,,,,Production.ProductionOrder.productId
+FCT_PRODUCTION_ORDER,plant_cd,VARCHAR,工場コード,,,,,Production.ProductionOrder.plantCode
+FCT_PRODUCTION_ORDER,line_id,VARCHAR,ラインID,,,,,Production.ProductionOrder.lineId
+FCT_PRODUCTION_ORDER,planned_qty,NUMBER,計画数量,,SV_PRODUCTION,prod_order.total_planned_qty,metric(SUM),Production.ProductionOrder.plannedQty
+FCT_PRODUCTION_ORDER,planned_start_date,DATE,計画開始日。部品の所要日でもある,,SV_PRODUCTION,prod_order.planned_start_month（年月に変換）,dimension,Production.ProductionOrder.plannedStartDate
+FCT_PRODUCTION_ORDER,planned_end_date,DATE,計画完了日,,SV_PRODUCTION,prod_order.planned_end_month（年月に変換）,dimension,Production.ProductionOrder.plannedEndDate
+FCT_PRODUCTION_ORDER,actual_start_date,DATE,実績開始日。未着手はNULL,,SV_PRODUCTION,prod_order.start_delay_days の算出元,dimension,Production.ProductionOrder.actualStartDate
+FCT_PRODUCTION_ORDER,actual_end_date,DATE,実績完了日。未完了はNULL,,SV_PRODUCTION,prod_order.end_delay_days の算出元,dimension,Production.ProductionOrder.actualEndDate
+FCT_PRODUCTION_ORDER,status_cd,VARCHAR,製造指図の状態,PLANNED（未着手）/IN_PROGRESS（仕掛中）/COMPLETED（完了）/CANCELLED（キャンセル）,SV_PRODUCTION,prod_order.order_status,dimension,Production.ProductionOrder.status
+VW_PRODUCTION_ORDER_PROGRESS,good_qty_total,NUMBER,指図ごとの良品数の合計,,SV_PRODUCTION,prod_order.total_good_qty,metric(SUM),Production.ProductionOrder.plannedQty
+SV_PRODUCTION,prod_order.prod_order_count,-,製造指図の件数,,SV_PRODUCTION,prod_order.prod_order_count,metric(COUNT),Production.ProductionOrder.prodOrderId
+SV_PRODUCTION,prod_order.start_delay_days,-,実績開始日 − 計画開始日（日）。未着手はNULL,,SV_PRODUCTION,prod_order.start_delay_days,dimension,Production.ProductionOrder.startDelayDays
+SV_PRODUCTION,prod_order.end_delay_days,-,実績完了日 − 計画完了日（日）。未完了はNULL,,SV_PRODUCTION,prod_order.end_delay_days,dimension,Production.ProductionOrder.endDelayDays
+FCT_MATERIAL_REQUIREMENT,prod_order_id,NUMBER,製造指図ID,,,,,Production.MaterialRequirement.prodOrderId
+FCT_MATERIAL_REQUIREMENT,part_id,NUMBER,部品ID,,,,,Production.MaterialRequirement.partId
+FCT_MATERIAL_REQUIREMENT,required_qty,NUMBER,所要数量（計画数量×使用数量）,,SV_PRODUCTION,material.total_required_qty,metric(SUM),Production.MaterialRequirement.requiredQty
+FCT_MATERIAL_REQUIREMENT,required_date,DATE,所要日（製造指図の計画開始日）,,SV_PRODUCTION,material.required_month（年月に変換）,dimension,Production.MaterialRequirement.requiredDate
+FCT_MATERIAL_REQUIREMENT,supply_po_line_id,NUMBER,引当した発注明細ID。自製部品はNULL,,,,,Production.MaterialRequirement.supplyPoLineId
+VW_MATERIAL_SUPPLY,supply_status_cd,VARCHAR,引当した発注明細の状態。自製部品はNULL,OPEN/CLOSED/CANCELLED,SV_PRODUCTION,material.supply_status,dimension,Production.MaterialRequirement.supplyPoLineId
+VW_MATERIAL_SUPPLY,supply_last_receipt_date,DATE,引当した発注明細の最終入荷日,,SV_PRODUCTION,material.supply_late_days の算出元,dimension,Production.MaterialRequirement.supplyLastReceiptDate
+SV_PRODUCTION,material.supply_late_days,-,引当した発注明細の最終入荷日 − 所要日（日）。プラスは所要日より後に入荷,,SV_PRODUCTION,material.supply_late_days,dimension,Production.MaterialRequirement.supplyLateDays
+SV_PRODUCTION,material.material_order_count,-,所要を持つ製造指図の件数（重複なし）,,SV_PRODUCTION,material.material_order_count,metric(COUNT DISTINCT),Production.MaterialRequirement.prodOrderId
+FCT_PRODUCTION_RESULT,result_id,NUMBER,実績ID（主キー）,,,,,Manufacturing.ProductionResult.resultId
+FCT_PRODUCTION_RESULT,prod_order_id,NUMBER,製造指図ID,,,,,Manufacturing.ProductionResult.prodOrderId
+FCT_PRODUCTION_RESULT,line_id,VARCHAR,ラインID,,,,,Manufacturing.ProductionResult.lineId
+FCT_PRODUCTION_RESULT,result_date,DATE,実績日,,SV_PRODUCTION,result.result_month（年月に変換）,dimension,Manufacturing.ProductionResult.resultDate
+FCT_PRODUCTION_RESULT,good_qty,NUMBER,良品数,,SV_PRODUCTION,result.sum_good_qty,metric(SUM),Manufacturing.ProductionResult.goodQty
+FCT_PRODUCTION_RESULT,scrap_qty,NUMBER,不良数（廃棄）,,SV_PRODUCTION,result.sum_scrap_qty,metric(SUM),Manufacturing.ProductionResult.scrapQty
+FCT_PRODUCTION_RESULT,rework_qty,NUMBER,手直し品の数,,SV_PRODUCTION,result.sum_rework_qty,metric(SUM),Manufacturing.ProductionResult.reworkQty
+FCT_PRODUCTION_RESULT,run_minutes,NUMBER,稼働時間（分）,,SV_PRODUCTION,result.sum_run_minutes,metric(SUM),Manufacturing.ProductionResult.runMinutes
+FCT_PRODUCTION_RESULT,planned_down_minutes,NUMBER,計画停止時間（分）,,SV_PRODUCTION,result.sum_planned_down_minutes,metric(SUM),Manufacturing.ProductionResult.plannedDownMinutes
+FCT_PRODUCTION_RESULT,unplanned_down_minutes,NUMBER,計画外停止時間（分）,,SV_PRODUCTION,result.sum_unplanned_down_minutes,metric(SUM),Manufacturing.ProductionResult.unplannedDownMinutes

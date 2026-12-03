@@ -1,0 +1,25 @@
+term_id,term,synonyms,definition,confirm_before_aggregation,defaults_and_rules,domain,ontology_ref
+T-001,仕入先,サプライヤー|ベンダー|調達先,部品や材料を納入する取引先。グループ会社の仕入先も含む,,,Core,00_Core/core.oont.yaml#Supplier
+T-002,部品,品目|部材,製品の構成要素となる部品。購買品（外部から調達）と自製部品（社内で製造）がある,,,Core,00_Core/core.oont.yaml#Part
+T-003,工場,拠点,部品の納入先であり、製品を製造する拠点。コードはP01/P02/P03,,,Core,00_Core/core.oont.yaml#Plant
+T-004,製品,完成品,製造して出荷する完成品。部品表（BOM）で部品から構成される,,,Core,00_Core/core.oont.yaml#Product
+T-005,製造ライン,ライン|生産ライン,工場の中で製品を製造する生産ライン,,,Core,00_Core/core.oont.yaml#Line
+T-006,試作品,プロトタイプ|試作部品,量産前の試作用の部品・製品。部品マスタ・製品マスタの prototype_flg=TRUE,,,Core,00_Core/core.oont.yaml#Part
+T-007,グループ会社,関係会社|連結子会社,自社グループに属する仕入先。仕入先マスタの group_company_flg=TRUE,,,Core,00_Core/core.oont.yaml#Supplier
+T-008,自製部品,内製部品|自社製造部品,社内で製造する部品。調達区分 MADE。発注がないため調達額の対象外で、所要には引当の発注明細がない,,,Core,00_Core/core.oont.yaml#Part
+T-009,部品表,BOM|構成表,製品1台を作るのに必要な部品と使用数量の一覧,,,Core,00_Core/core.oont.yaml#BomLine
+T-101,有効な発注,発注|発注明細|発注件数,キャンセルされていない発注明細。状態はOPEN/CLOSED/CANCELLED,,必須条件: order_status != 'CANCELLED',Procurement,10_Procurement/procurement.oont.yaml#PurchaseOrderLine
+T-102,分納,分割納入|分割入荷,1つの発注明細が複数回に分けて入荷されること。納期の判定は最終入荷日で行う,,,Procurement,10_Procurement/procurement.oont.yaml#PurchaseOrderLine
+T-103,所要,部品所要|必要数量|引当,製造指図に必要な部品の数量（計画数量×使用数量）。所要日は製造指図の計画開始日。引当は、所要を満たす発注明細のこと,,,Production,30_Production/production.oont.yaml#MaterialRequirement
+T-104,製造指図,生産指図|製造オーダー,製品を製造する指示の1件。状態はPLANNED/IN_PROGRESS/COMPLETED/CANCELLED,,,Production,30_Production/production.oont.yaml#ProductionOrder
+T-105,手直し品,リワーク品|再加工品,不具合を手直ししないと良品にならない品。既定では良品に含めない,,,Manufacturing,40_Manufacturing/manufacturing.oont.yaml#ProductionResult
+T-106,計画停止,予定停止,段取り・定期点検など、予定された設備の停止。計画外停止（故障・欠品など）とは区別する,,,Manufacturing,40_Manufacturing/manufacturing.oont.yaml#ProductionResult
+T-201,納期遵守率,納期達成率|納期遵守|納期通りの割合|OTD|On-Time Delivery,入荷が完了した発注明細のうち、基準納期までに入荷が完了した明細の割合。分納は最終入荷日で判定,基準納期（PROMISED=回答納期/REQUESTED=希望納期）|試作品を含めるか|対象月（回答納期の年月 YYYY-MM）,既定: 基準納期=PROMISED、試作品=含めない。分母=order_status='CLOSED' かつ due_month=対象月（試作品除外時は part.is_prototype=FALSE）。分子=分母のうち delay_days_vs_promised<=0（REQUESTEDなら delay_days_vs_requested<=0）。分子と分母を別々に集計して割る,Procurement,10_Procurement/procurement.oont.yaml#KpiDefinition:納期遵守率
+T-301,調達額,調達金額|仕入額|購買額|外部調達額,対象月（回答納期の年月）の調達金額。試作品の発注は含める。既定ではグループ会社からの調達を除いた外部調達額。自製部品は対象外,金額の基準（ORDER=発注額/ACCEPTED=検収額）|グループ会社を含めるか|対象月（YYYY-MM）,既定: 基準=ORDER、グループ会社=含めない。ORDERは order_status!='CANCELLED'、ACCEPTEDは order_status='CLOSED'。共通で due_month=対象月（グループ会社除外時は supplier.is_group_company=FALSE）,Procurement,10_Procurement/procurement.oont.yaml#KpiDefinition:調達額
+T-401,受入不良率,不良率（受入）|不合格率|受入不合格率,入荷数量のうち受入検査で不合格になった数量の割合,試作品を含めるか|対象月（YYYY-MM）,既定: 試作品=含めない。分母=入荷数量の合計 po_line.total_received_qty、分子=不合格数量の合計 po_line.total_rejected_qty。条件: order_status='CLOSED' かつ due_month=対象月（試作品除外時は part.is_prototype=FALSE）。分子と分母を別々に集計して割る,Procurement,10_Procurement/procurement.oont.yaml#KpiDefinition:受入不良率
+T-501,在庫日数,在庫回転日数|在庫持ち日数,月末在庫数量が、1日あたりの使用量で何日分にあたるか,対象月（YYYY-MM）|試作品の部品を含めるか,既定: 試作品=含めない。月末在庫数量（inventory.total_on_hand_qty）÷（対象月の所要数量 material.total_required_qty ÷ 対象月の日数）。部品ごとに求める。分子と分母は別々に集計して割る,Inventory,20_Inventory/inventory.oont.yaml#KpiDefinition:在庫日数
+T-502,安全在庫割れ部品,安全在庫割れ|在庫不足部品|欠品リスク部品,月末在庫数量が、部品の安全在庫数量を下回っている部品,対象月（YYYY-MM）|試作品の部品を含めるか|自製部品を含めるか,既定: 試作品=含めない、自製部品=含めない（購買品のみ）。inventory.total_on_hand_qty < part.safety_stock_qty の部品を一覧にする,Inventory,20_Inventory/inventory.oont.yaml#KpiDefinition:安全在庫割れ部品
+T-601,製造計画達成率,計画達成率|生産計画達成率|計画通りの割合,完了した製造指図の、計画に対する達成の割合。基準によって、期限内に完了した指図の割合か、良品数の達成率かが変わる,基準（ORDER=計画完了日以内に完了した指図の割合/QTY=良品数÷計画数量）|試作品の製品を含めるか|対象月（計画完了日の年月 YYYY-MM）,既定: 基準=ORDER、試作品=含めない。対象は order_status='COMPLETED' かつ planned_end_month=対象月。ORDERの分子は end_delay_days<=0。QTYは prod_order.total_good_qty ÷ prod_order.total_planned_qty。分子と分母は別々に集計して割る,Production,30_Production/production.oont.yaml#KpiDefinition:製造計画達成率
+T-602,部品起因の着手遅れ,部品遅延による着手遅れ|欠品による着手遅れ,部品の入荷が所要日（製造指図の計画開始日）より遅れ、製造指図の着手が遅れうること。引当した発注明細の最終入荷日が計画開始日より後の指図,対象月（計画開始日の年月 YYYY-MM）|試作品の製品を含めるか,既定: 試作品=含めない。分母=prod_order.order_status!='CANCELLED' かつ planned_start_month=対象月の指図の件数。分子=分母のうち material.supply_late_days>0 の指図の件数（material.material_order_count）。原因の部品は material と part の切り口で特定する,Production,30_Production/production.oont.yaml#KpiDefinition:部品起因の着手遅れ
+T-701,歩留まり,良品率|歩留|一発良品率,投入数（良品+不良+手直し）に対する良品の割合。手直し品を良品に含めるかで値が変わる,手直し品の扱い（EXCLUDE=良品に含めない/INCLUDE=良品に含める）|試作品の製品を含めるか|対象月（製造実績日の年月 YYYY-MM）,既定: 手直し品=EXCLUDE、試作品=含めない。分母=result.sum_good_qty+result.sum_scrap_qty+result.sum_rework_qty、分子=EXCLUDEは result.sum_good_qty、INCLUDEは result.sum_good_qty+result.sum_rework_qty。条件: result.result_month=対象月。分子と分母を別々に集計して割る,Manufacturing,40_Manufacturing/manufacturing.oont.yaml#KpiDefinition:歩留まり
+T-702,ライン稼働率,稼働率|設備稼働率,稼働時間が、停止時間を含めた時間のうち何割を占めるか。計画停止を分母に含めるかで値が変わる,計画停止の扱い（EXCLUDE=分母から除く/INCLUDE=分母に含める）|対象月（製造実績日の年月 YYYY-MM）,既定: 計画停止=EXCLUDE。分子=result.sum_run_minutes、分母=EXCLUDEは稼働時間+計画外停止時間、INCLUDEは稼働時間+計画停止時間+計画外停止時間。条件: result.result_month=対象月。分子と分母を別々に集計して割る,Manufacturing,40_Manufacturing/manufacturing.oont.yaml#KpiDefinition:ライン稼働率

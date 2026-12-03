@@ -1,0 +1,196 @@
+objectOntology: 1
+name: MfgProcurement
+description: '部品調達領域（発注・入荷）。納期遵守率・調達額・受入不良率のKPI定義を含む。ファイル間参照は使えないため、Coreの仕入先・部品・工場は ID 項目（description に参照先を記載）で表す。図の見方: 実線の矢印=概念どうしの関係、KPI定義から評価対象への矢印=そのKPIが集計の対象とする概念'
+namespace: urn:example:mfg:procurement#
+objectTypes:
+  PurchaseOrderLine:
+    displayName: 発注明細
+    description: '【意味】仕入先への発注の1明細（1行=1明細）。納期遵守率の集計単位。【集計での扱い】キャンセル（CANCELLED）は有効な発注に含めない。分納があっても1行にまとめ、最終入荷日で納期を判定する。対象月は回答納期の年月で決める。製造指図の所要を満たす発注（引当）として、生産管理の MaterialRequirement から参照される。【物理名】POC_CM.MFG_CONTEXT_POC.FCT_PURCHASE_ORDER_LINE（Semantic View上: po_line、実体は VW_PO_LINE_DELIVERY）'
+    primaryKey: poLineId
+    titleProperty: poLineId
+    icon: 🧾
+    color: '#3a7bd5'
+    properties:
+      poLineId:
+        type: string
+        displayName: 発注明細ID
+      supplierId:
+        type: string
+        displayName: 仕入先ID
+        description: Core の Supplier.supplierId を参照
+      partId:
+        type: string
+        displayName: 部品ID
+        description: Core の Part.partId を参照
+      plantCode:
+        type: string
+        displayName: 納入先工場コード
+        description: Core の Plant.plantCode を参照
+      orderDate:
+        type: date
+        displayName: 発注日
+      requestedDate:
+        type: date
+        displayName: 希望納期
+        description: 発注時にこちらが希望した納期
+      promisedDate:
+        type: date
+        displayName: 回答納期
+        description: 仕入先が回答した納期。対象月（due_month）の判定にはこちらを使う
+      lastReceiptDate:
+        type: date
+        displayName: 最終入荷日
+        description: 分納は最後の入荷日。入荷なしはNULL。納期遵守の判定に使う
+      orderQty:
+        type: integer
+        displayName: 発注数量
+      unitPriceJpy:
+        type: integer
+        displayName: 単価（円）
+      status:
+        type: string
+        displayName: 状態
+        enum:
+        - OPEN
+        - CLOSED
+        - CANCELLED
+        description: OPEN=入荷未完了、CLOSED=入荷完了、CANCELLED=キャンセル。CANCELLEDは有効な発注に含めない。納期遵守率の対象は CLOSED のみ
+      delayDaysVsPromised:
+        type: integer
+        displayName: 回答納期との差（日）
+        description: 最終入荷日 − 回答納期（日）。0以下で納期内。マイナスは早着（delay_days_vs_promised）
+      delayDaysVsRequested:
+        type: integer
+        displayName: 希望納期との差（日）
+        description: 最終入荷日 − 希望納期（日）。0以下で納期内（delay_days_vs_requested）
+  GoodsReceipt:
+    displayName: 入荷
+    description: 【意味】入荷（検収）の1回分。1つの発注明細に複数回入ることがある（分納）。【集計での扱い】受入不良率は、不合格数量の合計÷入荷数量の合計で求める。分子と分母は別々に集計して割る。【物理名】POC_CM.MFG_CONTEXT_POC.FCT_GOODS_RECEIPT（Semantic View上では po_line の集計値として参照）
+    primaryKey: receiptId
+    titleProperty: receiptId
+    icon: 📥
+    color: '#d9822b'
+    properties:
+      receiptId:
+        type: string
+        displayName: 入荷ID
+      poLineId:
+        type: string
+        displayName: 発注明細ID
+        description: PurchaseOrderLine.poLineId を参照
+      receiptDate:
+        type: date
+        displayName: 入荷日
+      receivedQty:
+        type: integer
+        displayName: 入荷数量
+        description: 受入不良率の分母（po_line.total_received_qty）
+      acceptedQty:
+        type: integer
+        displayName: 合格数量
+        description: 検収額の算出に使う
+      rejectedQty:
+        type: integer
+        displayName: 不合格数量
+        description: 受入不良率の分子（po_line.total_rejected_qty）
+  KpiDefinition:
+    displayName: KPI定義
+    description: 【意味】部品調達領域のKPIの定義。glossary.csv の term_id と対応する。【使い方】集計の前に confirmItems（確認項目）をユーザーに確認し、確定した条件を requiredFilters に当てはめて、Semantic Viewの指標・切り口名で集計する
+    primaryKey: kpiId
+    titleProperty: name
+    icon: 📊
+    color: '#8e44ad'
+    properties:
+      kpiId:
+        type: string
+        displayName: KPI ID
+      name:
+        type: string
+        displayName: KPI名
+      glossaryTermId:
+        type: string
+        displayName: 用語集の用語ID
+      confirmItems:
+        type: string
+        displayName: 集計前の確認項目
+        description: 集計前にユーザーへ確認する項目
+      defaults:
+        type: string
+        displayName: 確認項目の既定値
+      denominator:
+        type: string
+        displayName: 分母
+      numerator:
+        type: string
+        displayName: 分子
+      requiredFilters:
+        type: string
+        displayName: 必須の絞り込み条件
+        description: Semantic Viewの切り口名で記載
+      semanticViewMetrics:
+        type: string
+        displayName: Semantic Viewの指標・切り口名
+linkTypes:
+  goodsReceiptOfPoLine:
+    displayName: 入荷の発注明細
+    description: 入荷が対応する発注明細
+    from:
+      objectType: GoodsReceipt
+      name: poLine
+      cardinality: one
+    to:
+      objectType: PurchaseOrderLine
+      name: receipts
+      cardinality: many
+    foreignKey: GoodsReceipt.poLineId
+  kpiEvaluatesPoLine:
+    displayName: 評価対象（発注明細）
+    description: KPI定義が評価対象とする発注明細
+    from:
+      objectType: KpiDefinition
+      name: poLines
+      cardinality: many
+    to:
+      objectType: PurchaseOrderLine
+      name: kpis
+      cardinality: many
+  kpiEvaluatesReceipt:
+    displayName: 評価対象（入荷）
+    description: KPI定義が評価対象とする入荷
+    from:
+      objectType: KpiDefinition
+      name: receipts
+      cardinality: many
+    to:
+      objectType: GoodsReceipt
+      name: kpis
+      cardinality: many
+objects:
+  KpiDefinition:
+  - kpiId: K-201
+    name: 納期遵守率
+    glossaryTermId: T-201
+    confirmItems: 基準納期（PROMISED=回答納期 / REQUESTED=希望納期）、試作品を含めるか、対象月（回答納期の年月 YYYY-MM）
+    defaults: 基準納期=PROMISED、試作品=含めない
+    denominator: 入荷が完了した発注明細の件数
+    numerator: 分母のうち、最終入荷日が基準納期以前の件数
+    requiredFilters: '分母: order_status=''CLOSED'' かつ due_month=対象月、試作品除外時は part.is_prototype=FALSE。分子: 追加で delay_days_vs_promised<=0（REQUESTEDなら delay_days_vs_requested<=0）'
+    semanticViewMetrics: 'SV_PROCUREMENT。metric: po_line.po_line_count / dimension: po_line.order_status, po_line.due_month, part.is_prototype, po_line.delay_days_vs_promised, po_line.delay_days_vs_requested'
+  - kpiId: K-301
+    name: 調達額
+    glossaryTermId: T-301
+    confirmItems: 金額の基準（ORDER=発注額 / ACCEPTED=検収額）、グループ会社を含めるか、対象月（回答納期の年月 YYYY-MM）
+    defaults: 基準=ORDER、グループ会社=含めない
+    denominator: '-'
+    numerator: '-'
+    requiredFilters: '共通: due_month=対象月、グループ会社除外時は supplier.is_group_company=FALSE。ORDER: order_status!=''CANCELLED''。ACCEPTED: order_status=''CLOSED''。試作品は含める。自製部品は発注がないため対象外'
+    semanticViewMetrics: 'SV_PROCUREMENT。metric: po_line.total_order_amount_jpy（ORDER）, po_line.total_accepted_amount_jpy（ACCEPTED）/ dimension: po_line.order_status, po_line.due_month, supplier.is_group_company'
+  - kpiId: K-401
+    name: 受入不良率
+    glossaryTermId: T-401
+    confirmItems: 試作品を含めるか、対象月（回答納期の年月 YYYY-MM）
+    defaults: 試作品=含めない
+    denominator: 入荷数量の合計
+    numerator: 不合格数量の合計
+    requiredFilters: order_status='CLOSED' かつ due_month=対象月、試作品除外時は part.is_prototype=FALSE
+    semanticViewMetrics: 'SV_PROCUREMENT。metric: po_line.total_rejected_qty（分子）, po_line.total_received_qty（分母）/ dimension: po_line.order_status, po_line.due_month, part.is_prototype'

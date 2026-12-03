@@ -1,0 +1,101 @@
+objectOntology: 1
+name: MfgInventory
+description: '在庫領域（月末在庫）。在庫日数・安全在庫割れ部品のKPI定義を含む。Coreの部品・工場は ID 項目で表す。図の見方: KPI定義から評価対象への矢印=そのKPIが集計の対象とする概念'
+namespace: urn:example:mfg:inventory#
+objectTypes:
+  InventorySnapshot:
+    displayName: 在庫スナップショット
+    description: '【意味】月末時点の、工場×部品ごとの在庫数量。【集計での扱い】月末在庫が部品の安全在庫数量を下回る部品を、安全在庫割れとする。在庫日数は、月末在庫数量 ÷ 1日あたりの使用量で求める。【物理名】POC_CM.MFG_CONTEXT_POC.FCT_INVENTORY_SNAPSHOT（Semantic View上: SV_PRODUCTION の inventory）。snapshotKey は基準日・工場コード・部品IDを「-」でつないだ識別子として示す'
+    primaryKey: snapshotKey
+    titleProperty: snapshotKey
+    icon: 🗄️
+    color: '#2980b9'
+    properties:
+      snapshotKey:
+        type: string
+        displayName: スナップショットID
+      snapshotDate:
+        type: date
+        displayName: 基準日
+        description: 月末の日付（inventory.snapshot_date）
+      plantCode:
+        type: string
+        displayName: 工場コード
+        description: Core の Plant.plantCode を参照
+      partId:
+        type: string
+        displayName: 部品ID
+        description: Core の Part.partId を参照
+      onHandQty:
+        type: integer
+        displayName: 在庫数量
+        description: 在庫数量（inventory.total_on_hand_qty で合計）
+  KpiDefinition:
+    displayName: KPI定義
+    description: 【意味】在庫領域のKPIの定義。glossary.csv の term_id と対応する。集計の前に確認項目をユーザーに確認する
+    primaryKey: kpiId
+    titleProperty: name
+    icon: 📊
+    color: '#8e44ad'
+    properties:
+      kpiId:
+        type: string
+        displayName: KPI ID
+      name:
+        type: string
+        displayName: KPI名
+      glossaryTermId:
+        type: string
+        displayName: 用語集の用語ID
+      confirmItems:
+        type: string
+        displayName: 集計前の確認項目
+        description: 集計前にユーザーへ確認する項目
+      defaults:
+        type: string
+        displayName: 確認項目の既定値
+      denominator:
+        type: string
+        displayName: 分母
+      numerator:
+        type: string
+        displayName: 分子
+      requiredFilters:
+        type: string
+        displayName: 必須の絞り込み条件
+        description: Semantic Viewの切り口名で記載
+      semanticViewMetrics:
+        type: string
+        displayName: Semantic Viewの指標・切り口名
+linkTypes:
+  kpiEvaluatesSnapshot:
+    displayName: 評価対象
+    description: KPI定義が評価対象とする在庫スナップショット
+    from:
+      objectType: KpiDefinition
+      name: snapshots
+      cardinality: many
+    to:
+      objectType: InventorySnapshot
+      name: kpis
+      cardinality: many
+objects:
+  KpiDefinition:
+  - kpiId: K-501
+    name: 在庫日数
+    glossaryTermId: T-501
+    confirmItems: 対象月（月末在庫の基準日の年月 YYYY-MM）、試作品の部品を含めるか
+    defaults: 試作品=含めない
+    denominator: '-'
+    numerator: '-'
+    requiredFilters: 月末在庫数量（inventory.snapshot_date=対象月末）÷（対象月の所要数量の合計 ÷ 対象月の日数）。所要数量は material.required_month=対象月 の material.total_required_qty。自製部品は所要・在庫とも対象に含める。分子と分母は別々に集計して割る
+    semanticViewMetrics: 'SV_PRODUCTION。metric: inventory.total_on_hand_qty, material.total_required_qty / dimension: inventory.snapshot_date, material.required_month, part.part_name'
+  - kpiId: K-502
+    name: 安全在庫割れ部品
+    glossaryTermId: T-502
+    confirmItems: 対象月（月末の基準日の年月 YYYY-MM）、試作品の部品を含めるか、自製部品を含めるか
+    defaults: 試作品=含めない、自製部品=含めない（購買品のみ）
+    denominator: '-'
+    numerator: '-'
+    requiredFilters: 月末在庫数量（inventory.total_on_hand_qty）が part.safety_stock_qty を下回る部品。試作品除外時は part.is_prototype=FALSE、自製部品除外時は part.part_sourcing='PURCHASED'
+    semanticViewMetrics: 'SV_PRODUCTION。metric: inventory.total_on_hand_qty / dimension: inventory.snapshot_date, part.part_name, part.safety_stock_qty, part.is_prototype, part.part_sourcing'

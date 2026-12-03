@@ -1,0 +1,378 @@
+objectOntology: 1
+name: MfgCore
+description: '製造業の部品調達・生産管理・製造で共通に使う概念（取引先・仕入先・部品・製品・工場・製造ライン）と、その関係。部門は閲覧のみ。図の見方: 実線の矢印=概念どうしの関係（N:1は外部キー、N:Nは発注明細や製造指図を通じて結びつく関係）。各ノードをクリックすると、右の詳細パネルに説明とプロパティが表示される'
+namespace: urn:example:mfg:core#
+objectTypes:
+  Partner:
+    displayName: 取引先
+    description: 【意味】取引の相手方となる企業・組織の最上位概念。【関係】仕入先は取引先の一種（サブタイプ）。得意先など他の相手方も同じ階層に追加できる
+    primaryKey: partnerId
+    titleProperty: name
+    icon: 🏢
+    color: '#6b7280'
+    properties:
+      partnerId:
+        type: string
+        displayName: 取引先ID
+      name:
+        type: string
+        displayName: 名称
+  Supplier:
+    displayName: 仕入先
+    description: '【意味】部品や材料を納入する取引先。別名: サプライヤー・ベンダー・調達先。【集計での扱い】グループ会社の仕入先も含み、isGroupCompany で区別する。国内・海外の切り口（region）にも使う。【物理名】POC_CM.MFG_CONTEXT_POC.DIM_SUPPLIER（Semantic View上の別名: supplier）'
+    primaryKey: supplierId
+    titleProperty: name
+    icon: 🤝
+    color: '#3a7bd5'
+    properties:
+      supplierId:
+        type: string
+        displayName: 仕入先ID
+        description: 仕入先ID（DIM_SUPPLIER.supplier_id）
+      name:
+        type: string
+        displayName: 仕入先名
+        required: true
+        description: 仕入先名（supplier.supplier_name）
+      region:
+        type: string
+        displayName: 地域
+        enum:
+        - DOMESTIC
+        - OVERSEAS
+        description: 仕入先の地域。DOMESTIC=国内、OVERSEAS=海外（supplier.supplier_region）
+      isGroupCompany:
+        type: boolean
+        displayName: グループ会社か
+        description: グループ会社の仕入先か（supplier.is_group_company）。調達額の既定集計では除外する
+      partnerId:
+        type: string
+        displayName: 取引先ID
+        description: 取引先の識別子。仕入先IDと同じ値を使う
+  Part:
+    displayName: 部品
+    description: '【意味】製品の構成要素となる部品・部材。別名: 品目・部材。【集計での扱い】購買品（PURCHASED）と自製部品（MADE）があり、sourcing で区別する。自製部品は発注がないため調達額の対象外。試作品は isPrototype で区別し、納期遵守率・受入不良率・歩留まりなどの既定の集計では除く。【物理名】POC_CM.MFG_CONTEXT_POC.DIM_PART（Semantic View上の別名: part）'
+    primaryKey: partId
+    titleProperty: name
+    icon: 🔩
+    color: '#2e9e6b'
+    properties:
+      partId:
+        type: string
+        displayName: 部品ID
+        description: 部品ID（DIM_PART.part_id）
+      name:
+        type: string
+        displayName: 部品名
+        required: true
+        description: 部品名（part.part_name）
+      category:
+        type: string
+        displayName: 部品区分
+        enum:
+        - ELECTRONIC
+        - MECHANICAL
+        - RESIN
+        description: 部品区分（part.part_category）
+      sourcing:
+        type: string
+        displayName: 調達区分
+        enum:
+        - PURCHASED
+        - MADE
+        description: PURCHASED=購買品、MADE=自製部品（part.part_sourcing）
+      isPrototype:
+        type: boolean
+        displayName: 試作品か
+        description: 試作品か（part.is_prototype）
+      safetyStockQty:
+        type: integer
+        displayName: 安全在庫数量
+        description: 安全在庫数量（part.safety_stock_qty）。月末在庫がこれを下回る部品を安全在庫割れとする
+  Product:
+    displayName: 製品
+    description: '【意味】製造して出荷する完成品。別名: 完成品。部品表（BomLine）で部品から構成される。試作品の製品は isPrototype で区別し、製造計画達成率・歩留まりの既定の集計では除く。【物理名】POC_CM.MFG_CONTEXT_POC.DIM_PRODUCT（Semantic View上の別名: product）'
+    primaryKey: productId
+    titleProperty: name
+    icon: 📦
+    color: '#c0392b'
+    properties:
+      productId:
+        type: string
+        displayName: 製品ID
+        description: 製品ID（DIM_PRODUCT.product_id）
+      name:
+        type: string
+        displayName: 製品名
+        required: true
+        description: 製品名（product.product_name）
+      productFamily:
+        type: string
+        displayName: 製品群
+        enum:
+        - CONTROLLER
+        - SENSOR
+        - MOTOR
+        - GEAR
+        description: 製品群（product.product_family）
+      isPrototype:
+        type: boolean
+        displayName: 試作品か
+        description: 試作品の製品か（product.is_prototype_product）
+  Plant:
+    displayName: 工場
+    description: '【意味】部品の納入先であり、製品を製造する拠点。別名: 拠点。コードは P01・P02・P03。【集計での扱い】工場別の集計の切り口になる。【物理名】POC_CM.MFG_CONTEXT_POC.DIM_PLANT（Semantic View上の別名: plant）'
+    primaryKey: plantCode
+    titleProperty: name
+    icon: 🏭
+    color: '#d9822b'
+    properties:
+      plantCode:
+        type: string
+        displayName: 工場コード
+        enum:
+        - P01
+        - P02
+        - P03
+        description: 工場コード（DIM_PLANT.plant_cd）
+      name:
+        type: string
+        displayName: 工場名
+        description: 工場名（plant.plant_name）
+  Line:
+    displayName: 製造ライン
+    description: '【意味】工場の中で製品を製造する生産ライン。【集計での扱い】ライン別の歩留まり・稼働率の切り口になる。【物理名】POC_CM.MFG_CONTEXT_POC.DIM_LINE（Semantic View上の別名: line）'
+    primaryKey: lineId
+    titleProperty: name
+    icon: ⚙️
+    color: '#16a085'
+    properties:
+      lineId:
+        type: string
+        displayName: ラインID
+        description: ラインID（DIM_LINE.line_id）
+      name:
+        type: string
+        displayName: ライン名
+        description: ライン名（line.line_name）
+      plantCode:
+        type: string
+        displayName: 工場コード
+        description: 所属する工場。Plant.plantCode を参照
+  PartSource:
+    displayName: 調達先設定
+    description: 【意味】部品ごとの調達先（仕入先）と標準リードタイムの設定。主仕入先と副仕入先がある。【物理名】POC_CM.MFG_CONTEXT_POC.DIM_PART_SOURCE。物理テーブルには単一の主キーがないため、partSourceId は部品IDと仕入先IDを「-」でつないだ識別子として示す
+    primaryKey: partSourceId
+    titleProperty: partSourceId
+    icon: 🔗
+    color: '#7f8c8d'
+    properties:
+      partSourceId:
+        type: string
+        displayName: 調達先設定ID
+      partId:
+        type: string
+        displayName: 部品ID
+        description: Part.partId を参照
+      supplierId:
+        type: string
+        displayName: 仕入先ID
+        description: Supplier.supplierId を参照
+      stdLeadTimeDays:
+        type: integer
+        displayName: 標準リードタイム（日）
+        description: 発注から入荷までの標準日数
+      isPrimary:
+        type: boolean
+        displayName: 主仕入先か
+        description: 主仕入先か。副仕入先はFALSE
+  BomLine:
+    displayName: 部品表明細
+    description: 【意味】部品表（BOM）の1行。製品1台を作るのに必要な部品と数量。製品と部品を結ぶ。【集計での扱い】製造指図の所要（必要数量）は、製造指図の計画数量 × 使用数量で求める。【物理名】POC_CM.MFG_CONTEXT_POC.DIM_BOM。bomLineId は製品IDと部品IDを「-」でつないだ識別子として示す
+    primaryKey: bomLineId
+    titleProperty: bomLineId
+    icon: 📋
+    color: '#8e6e53'
+    properties:
+      bomLineId:
+        type: string
+        displayName: 部品表明細ID
+      productId:
+        type: string
+        displayName: 製品ID
+        description: Product.productId を参照
+      partId:
+        type: string
+        displayName: 部品ID
+        description: Part.partId を参照
+      qtyPerUnit:
+        type: integer
+        displayName: 使用数量
+        description: 製品1台あたりの使用数量
+linkTypes:
+  supplierIsPartner:
+    displayName: 取引先の一種
+    description: 仕入先は取引先のサブタイプ
+    from:
+      objectType: Supplier
+      name: partner
+      cardinality: one
+    to:
+      objectType: Partner
+      name: suppliers
+      cardinality: many
+    foreignKey: Supplier.partnerId
+  lineBelongsToPlant:
+    displayName: 所属工場
+    description: 製造ラインが所属する工場
+    from:
+      objectType: Line
+      name: plant
+      cardinality: one
+    to:
+      objectType: Plant
+      name: lines
+      cardinality: many
+    foreignKey: Line.plantCode
+  partSourceSupplier:
+    displayName: 調達先の仕入先
+    description: 調達先設定が指す仕入先
+    from:
+      objectType: PartSource
+      name: supplier
+      cardinality: one
+    to:
+      objectType: Supplier
+      name: partSources
+      cardinality: many
+    foreignKey: PartSource.supplierId
+  partSourcePart:
+    displayName: 調達先の部品
+    description: 調達先設定が指す部品
+    from:
+      objectType: PartSource
+      name: part
+      cardinality: one
+    to:
+      objectType: Part
+      name: partSources
+      cardinality: many
+    foreignKey: PartSource.partId
+  bomLineProduct:
+    displayName: 構成する製品
+    description: 部品表明細が構成する製品
+    from:
+      objectType: BomLine
+      name: product
+      cardinality: one
+    to:
+      objectType: Product
+      name: bomLines
+      cardinality: many
+    foreignKey: BomLine.productId
+  bomLinePart:
+    displayName: 使用する部品
+    description: 部品表明細が使用する部品
+    from:
+      objectType: BomLine
+      name: part
+      cardinality: one
+    to:
+      objectType: Part
+      name: bomLines
+      cardinality: many
+    foreignKey: BomLine.partId
+  partDeliveredToPlant:
+    displayName: 納入先
+    description: 部品の納入先となる工場。外部キーではなく、発注明細の部品と納入先工場の組み合わせから読み取れる関係。部品別・工場別の集計で使う
+    from:
+      objectType: Part
+      name: plants
+      cardinality: many
+    to:
+      objectType: Plant
+      name: parts
+      cardinality: many
+  productMadeAtPlant:
+    displayName: 製造拠点
+    description: 製品を製造する工場。外部キーではなく、製造指図の製品と工場の組み合わせから読み取れる関係。製品別・工場別の集計で使う
+    from:
+      objectType: Product
+      name: plants
+      cardinality: many
+    to:
+      objectType: Plant
+      name: products
+      cardinality: many
+objects:
+  Plant:
+  - plantCode: P01
+    name: 第1工場（電子）
+  - plantCode: P02
+    name: 第2工場（機械）
+  - plantCode: P03
+    name: 第3工場（樹脂・組立）
+  Line:
+  - lineId: L01
+    name: SMT基板ライン
+    plantCode: P01
+  - lineId: L02
+    name: 基板組立ライン
+    plantCode: P01
+  - lineId: L03
+    name: モータ組立ライン
+    plantCode: P02
+  - lineId: L04
+    name: ギア組立ライン
+    plantCode: P02
+  - lineId: L05
+    name: センサ組立ライン
+    plantCode: P03
+  - lineId: L06
+    name: 最終組立ライン
+    plantCode: P03
+  Product:
+  - productId: PR01
+    name: コントローラA
+    productFamily: CONTROLLER
+    isPrototype: false
+  - productId: PR03
+    name: モータユニットM1
+    productFamily: MOTOR
+    isPrototype: false
+  - productId: PR05
+    name: コントローラC(試作)
+    productFamily: CONTROLLER
+    isPrototype: true
+  Supplier:
+  - supplierId: '1'
+    name: 東和電子工業
+    region: DOMESTIC
+    isGroupCompany: false
+  - supplierId: '4'
+    name: グループ・パーツ東日本
+    region: DOMESTIC
+    isGroupCompany: true
+  - supplierId: '6'
+    name: Shenzhen Rapid Electronics
+    region: OVERSEAS
+    isGroupCompany: false
+  Part:
+  - partId: '101'
+    name: 制御基板A
+    category: ELECTRONIC
+    sourcing: PURCHASED
+    isPrototype: false
+    safetyStockQty: 30
+  - partId: '112'
+    name: ギアボックス筐体
+    category: MECHANICAL
+    sourcing: MADE
+    isPrototype: false
+    safetyStockQty: 30
+  - partId: '113'
+    name: 制御基板C(試作)
+    category: ELECTRONIC
+    sourcing: PURCHASED
+    isPrototype: true
+    safetyStockQty: 5

@@ -1,0 +1,195 @@
+objectOntology: 1
+name: MfgProduction
+description: '生産管理領域（製造指図・所要）。製造計画達成率・部品起因の着手遅れのKPI定義を含む。所要は、製造指図に必要な部品の数量と、それを満たす発注明細（引当）を持ち、調達と製造をつなぐ。Coreの製品・部品・工場、調達領域の発注明細は ID 項目で表す。図の見方: 実線の矢印=概念どうしの関係'
+namespace: urn:example:mfg:production#
+objectTypes:
+  ProductionOrder:
+    displayName: 製造指図
+    description: '【意味】製品を製造する指示の1件。計画数量、計画開始・完了日、実績開始・完了日、状態を持つ。【集計での扱い】状態は PLANNED=未着手、IN_PROGRESS=仕掛中、COMPLETED=完了、CANCELLED=キャンセル。製造計画達成率の対象は COMPLETED のみ。試作品の製品の指図は、既定の集計では除く。【物理名】POC_CM.MFG_CONTEXT_POC.FCT_PRODUCTION_ORDER（Semantic View上: SV_PRODUCTION の prod_order、実体は VW_PRODUCTION_ORDER_PROGRESS）'
+    primaryKey: prodOrderId
+    titleProperty: prodOrderId
+    icon: 🛠️
+    color: '#c0392b'
+    properties:
+      prodOrderId:
+        type: string
+        displayName: 製造指図ID
+      productId:
+        type: string
+        displayName: 製品ID
+        description: Core の Product.productId を参照
+      plantCode:
+        type: string
+        displayName: 工場コード
+        description: Core の Plant.plantCode を参照
+      lineId:
+        type: string
+        displayName: ラインID
+        description: Core の Line.lineId を参照
+      plannedQty:
+        type: integer
+        displayName: 計画数量
+      plannedStartDate:
+        type: date
+        displayName: 計画開始日
+        description: 部品の所要日としても使う
+      plannedEndDate:
+        type: date
+        displayName: 計画完了日
+        description: 製造計画達成率の対象月の判定に使う（prod_order.planned_end_month）
+      actualStartDate:
+        type: date
+        displayName: 実績開始日
+        description: 未着手はNULL
+      actualEndDate:
+        type: date
+        displayName: 実績完了日
+        description: 未完了はNULL
+      status:
+        type: string
+        displayName: 状態
+        enum:
+        - PLANNED
+        - IN_PROGRESS
+        - COMPLETED
+        - CANCELLED
+        description: 製造指図の状態
+      startDelayDays:
+        type: integer
+        displayName: 着手遅れ日数
+        description: 実績開始日 − 計画開始日（prod_order.start_delay_days）
+      endDelayDays:
+        type: integer
+        displayName: 完了遅れ日数
+        description: 実績完了日 − 計画完了日（prod_order.end_delay_days）。0以下で期限内
+  MaterialRequirement:
+    displayName: 所要
+    description: '【意味】製造指図に必要な部品の数量（BOM展開後）と、それを満たす引当の発注明細。製造指図と部品を結び、調達と製造をつなぐ。【集計での扱い】所要数量 = 計画数量 × 使用数量。所要日は製造指図の計画開始日。引当した発注明細の最終入荷日が所要日より後なら、部品の入荷遅れで着手が遅れうる。自製部品は引当の発注明細を持たない。キャンセルされた指図には所要がない。【物理名】POC_CM.MFG_CONTEXT_POC.FCT_MATERIAL_REQUIREMENT（Semantic View上: SV_PRODUCTION の material、実体は VW_MATERIAL_SUPPLY）。requirementKey は製造指図IDと部品IDを「-」でつないだ識別子として示す'
+    primaryKey: requirementKey
+    titleProperty: requirementKey
+    icon: 🧩
+    color: '#8e6e53'
+    properties:
+      requirementKey:
+        type: string
+        displayName: 所要ID
+      prodOrderId:
+        type: string
+        displayName: 製造指図ID
+        description: ProductionOrder.prodOrderId を参照
+      partId:
+        type: string
+        displayName: 部品ID
+        description: Core の Part.partId を参照
+      requiredQty:
+        type: integer
+        displayName: 所要数量
+        description: material.total_required_qty で合計
+      requiredDate:
+        type: date
+        displayName: 所要日
+        description: 製造指図の計画開始日
+      supplyPoLineId:
+        type: string
+        displayName: 引当した発注明細ID
+        description: 調達領域の PurchaseOrderLine.poLineId を参照。自製部品はNULL
+      supplyLastReceiptDate:
+        type: date
+        displayName: 引当した発注明細の最終入荷日
+        description: 分納は最後の入荷日。未入荷はNULL
+      supplyLateDays:
+        type: integer
+        displayName: 所要日との差（日）
+        description: 最終入荷日 − 所要日（material.supply_late_days）。プラスは所要日より後に入荷
+  KpiDefinition:
+    displayName: KPI定義
+    description: 【意味】生産管理領域のKPIの定義。glossary.csv の term_id と対応する。集計の前に確認項目をユーザーに確認する
+    primaryKey: kpiId
+    titleProperty: name
+    icon: 📊
+    color: '#8e44ad'
+    properties:
+      kpiId:
+        type: string
+        displayName: KPI ID
+      name:
+        type: string
+        displayName: KPI名
+      glossaryTermId:
+        type: string
+        displayName: 用語集の用語ID
+      confirmItems:
+        type: string
+        displayName: 集計前の確認項目
+        description: 集計前にユーザーへ確認する項目
+      defaults:
+        type: string
+        displayName: 確認項目の既定値
+      denominator:
+        type: string
+        displayName: 分母
+      numerator:
+        type: string
+        displayName: 分子
+      requiredFilters:
+        type: string
+        displayName: 必須の絞り込み条件
+        description: Semantic Viewの切り口名で記載
+      semanticViewMetrics:
+        type: string
+        displayName: Semantic Viewの指標・切り口名
+linkTypes:
+  requirementOfOrder:
+    displayName: 所要の製造指図
+    description: 所要が対応する製造指図
+    from:
+      objectType: MaterialRequirement
+      name: prodOrder
+      cardinality: one
+    to:
+      objectType: ProductionOrder
+      name: requirements
+      cardinality: many
+    foreignKey: MaterialRequirement.prodOrderId
+  kpiEvaluatesOrder:
+    displayName: 評価対象（製造指図）
+    description: KPI定義が評価対象とする製造指図
+    from:
+      objectType: KpiDefinition
+      name: orders
+      cardinality: many
+    to:
+      objectType: ProductionOrder
+      name: kpis
+      cardinality: many
+  kpiEvaluatesRequirement:
+    displayName: 評価対象（所要）
+    description: KPI定義が評価対象とする所要
+    from:
+      objectType: KpiDefinition
+      name: requirements
+      cardinality: many
+    to:
+      objectType: MaterialRequirement
+      name: kpis
+      cardinality: many
+objects:
+  KpiDefinition:
+  - kpiId: K-601
+    name: 製造計画達成率
+    glossaryTermId: T-601
+    confirmItems: 基準（ORDER=計画完了日以内に完了した指図の割合 / QTY=良品数÷計画数量）、試作品の製品を含めるか、対象月（計画完了日の年月 YYYY-MM）
+    defaults: 基準=ORDER、試作品=含めない
+    denominator: 'ORDER: 完了した製造指図の件数 / QTY: 計画数量の合計'
+    numerator: 'ORDER: 分母のうち、実績完了日が計画完了日以前の件数 / QTY: 良品数の合計'
+    requiredFilters: 'order_status=''COMPLETED'' かつ planned_end_month=対象月、試作品除外時は product.is_prototype_product=FALSE。ORDER の分子: 追加で end_delay_days<=0'
+    semanticViewMetrics: 'SV_PRODUCTION。metric: prod_order.prod_order_count（ORDER）, prod_order.total_good_qty / prod_order.total_planned_qty（QTY）/ dimension: prod_order.order_status, prod_order.planned_end_month, prod_order.end_delay_days, product.is_prototype_product'
+  - kpiId: K-602
+    name: 部品起因の着手遅れ
+    glossaryTermId: T-602
+    confirmItems: 対象月（計画開始日の年月 YYYY-MM）、試作品の製品を含めるか
+    defaults: 試作品=含めない
+    denominator: 対象月に計画開始の製造指図（キャンセルを除く）の件数
+    numerator: 分母のうち、引当した発注明細の最終入荷日が計画開始日より後の指図の件数（重複なし）
+    requiredFilters: 'prod_order.order_status!=''CANCELLED'' かつ prod_order.planned_start_month=対象月、試作品除外時は product.is_prototype_product=FALSE。分子: 追加で material.supply_late_days>0'
+    semanticViewMetrics: 'SV_PRODUCTION。metric: material.material_order_count / dimension: prod_order.order_status, prod_order.planned_start_month, material.supply_late_days, material.supply_status, product.is_prototype_product, part.part_name, product.product_name'

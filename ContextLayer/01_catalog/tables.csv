@@ -1,0 +1,19 @@
+object_name,object_type,database_schema,grain,description,domain,semantic_view_alias
+DIM_SUPPLIER,TABLE,POC_CM.MFG_CONTEXT_POC,1仕入先,仕入先マスタ。グループ会社フラグ付き,Core,SV_PROCUREMENT: supplier
+DIM_PART,TABLE,POC_CM.MFG_CONTEXT_POC,1部品,部品マスタ。購買品/自製、試作品フラグ、安全在庫付き,Core,SV_PROCUREMENT: part / SV_PRODUCTION: part
+DIM_PRODUCT,TABLE,POC_CM.MFG_CONTEXT_POC,1製品,製品マスタ。試作品フラグ付き,Core,SV_PRODUCTION: product
+DIM_PLANT,TABLE,POC_CM.MFG_CONTEXT_POC,1工場,工場マスタ,Core,SV_PRODUCTION: plant
+DIM_LINE,TABLE,POC_CM.MFG_CONTEXT_POC,1製造ライン,製造ラインマスタ,Core,SV_PRODUCTION: line
+DIM_BOM,TABLE,POC_CM.MFG_CONTEXT_POC,1製品×1部品,部品表。製品1台あたりの使用数量,Core,-
+DIM_PART_SOURCE,TABLE,POC_CM.MFG_CONTEXT_POC,1部品×1仕入先,調達先設定。標準リードタイムと主仕入先,Core,-
+FCT_PURCHASE_ORDER_LINE,TABLE,POC_CM.MFG_CONTEXT_POC,1発注明細,発注明細。希望納期・回答納期・状態を持つ,Procurement,（VW_PO_LINE_DELIVERY経由）
+FCT_GOODS_RECEIPT,TABLE,POC_CM.MFG_CONTEXT_POC,1入荷（検収）,入荷。1発注明細に複数回入る（分納）,Procurement,（VW_PO_LINE_DELIVERY経由）
+FCT_INVENTORY_SNAPSHOT,TABLE,POC_CM.MFG_CONTEXT_POC,1基準日×1工場×1部品,月末在庫スナップショット,Inventory,SV_PRODUCTION: inventory
+FCT_PRODUCTION_ORDER,TABLE,POC_CM.MFG_CONTEXT_POC,1製造指図,製造指図。計画・実績の開始/完了日と状態,Production,（VW_PRODUCTION_ORDER_PROGRESS経由）
+FCT_MATERIAL_REQUIREMENT,TABLE,POC_CM.MFG_CONTEXT_POC,1製造指図×1部品,所要。製造指図に必要な部品数量と、引当した発注明細,Production,（VW_MATERIAL_SUPPLY経由）
+FCT_PRODUCTION_RESULT,TABLE,POC_CM.MFG_CONTEXT_POC,1ライン×1日の実績,製造実績。良品・不良・手直し・稼働/停止時間,Manufacturing,SV_PRODUCTION: result
+VW_PO_LINE_DELIVERY,VIEW,POC_CM.MFG_CONTEXT_POC,1発注明細,発注明細ごとに入荷を集計したビュー。分納があっても1行。業務ルールは含まない,Procurement,SV_PROCUREMENT: po_line
+VW_PRODUCTION_ORDER_PROGRESS,VIEW,POC_CM.MFG_CONTEXT_POC,1製造指図,製造指図ごとに製造実績を集計したビュー。業務ルールは含まない,Production,SV_PRODUCTION: prod_order
+VW_MATERIAL_SUPPLY,VIEW,POC_CM.MFG_CONTEXT_POC,1製造指図×1部品,所要と、引当した発注明細の入荷状況を並べたビュー。遅れの判断は含まない,Production,SV_PRODUCTION: material
+SV_PROCUREMENT,SEMANTIC_VIEW,POC_CM.MFG_CONTEXT_POC,-,部品調達のSemantic View。業務ルール（標準の除外条件等）は含まない,Procurement,-
+SV_PRODUCTION,SEMANTIC_VIEW,POC_CM.MFG_CONTEXT_POC,-,生産管理・製造のSemantic View。業務ルールは含まない,Production,-
