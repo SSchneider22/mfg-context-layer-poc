@@ -72,7 +72,7 @@ FCT_MATERIAL_REQUIREMENT,part_id,NUMBER,部品ID,,,,,Production.MaterialRequirem
 FCT_MATERIAL_REQUIREMENT,required_qty,NUMBER,所要数量（計画数量×使用数量）,,SV_PRODUCTION,material.total_required_qty,metric(SUM),Production.MaterialRequirement.requiredQty
 FCT_MATERIAL_REQUIREMENT,required_date,DATE,所要日（製造指図の計画開始日）,,SV_PRODUCTION,material.required_month（年月に変換）,dimension,Production.MaterialRequirement.requiredDate
 FCT_MATERIAL_REQUIREMENT,supply_po_line_id,NUMBER,引当した発注明細ID。自製部品はNULL,,,,,Production.MaterialRequirement.supplyPoLineId
-VW_MATERIAL_SUPPLY,supply_status_cd,VARCHAR,引当した発注明細の状態。自製部品はNULL,OPEN/CLOSED/CANCELLED,SV_PRODUCTION,material.supply_status,dimension,Production.MaterialRequirement.supplyPoLineId
+VW_MATERIAL_SUPPLY,supply_status_cd,VARCHAR,引当した発注明細の状態。自製部品はNULL,OPEN/CLOSED/CANCELLED,SV_PRODUCTION,material.supply_status,dimension,Production.MaterialRequirement.supplyStatus
 VW_MATERIAL_SUPPLY,supply_last_receipt_date,DATE,引当した発注明細の最終入荷日,,SV_PRODUCTION,material.supply_late_days の算出元,dimension,Production.MaterialRequirement.supplyLastReceiptDate
 SV_PRODUCTION,material.supply_late_days,-,引当した発注明細の最終入荷日 − 所要日（日）。プラスは所要日より後に入荷,,SV_PRODUCTION,material.supply_late_days,dimension,Production.MaterialRequirement.supplyLateDays
 SV_PRODUCTION,material.material_order_count,-,所要を持つ製造指図の件数（重複なし）,,SV_PRODUCTION,material.material_order_count,metric(COUNT DISTINCT),Production.MaterialRequirement.prodOrderId

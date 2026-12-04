@@ -93,6 +93,10 @@ objectTypes:
         type: string
         displayName: 引当した発注明細ID
         description: 調達領域の PurchaseOrderLine.poLineId を参照。自製部品はNULL
+      supplyStatus:
+        type: string
+        displayName: 引当した発注明細の状態
+        description: OPEN / CLOSED / CANCELLED（material.supply_status）。自製部品はNULL
       supplyLastReceiptDate:
         type: date
         displayName: 引当した発注明細の最終入荷日

@@ -28,7 +28,7 @@ context-layer-poc/
 │   ├── 03_views_semantic.sql          ← ビュー3個とSemantic View（SV_PROCUREMENT / SV_PRODUCTION）
 │   └── 04_agent_mcp.sql               ← Cortex Agent、MCPサーバー、OAuth、権限
 └── skill/
-    └── manufacturing-context-analyst/SKILL.md   ← Googleドライブ参照を強制するSkill（zipも同梱）
+    └── manufacturing-context-analyst/SKILL.md   ← Googleドライブ参照の手順を定めるSkill（zipも同梱）
 ```
 
 ## 概念のつながり（ontology）
@@ -41,7 +41,7 @@ context-layer-poc/
                               工場・製造ライン
 ```
 
-発注明細 → 部品 → 所要（引当した発注明細を持つ）→ 製造指図 → 製品 の経路をたどることで、「部品の入荷遅れで着手が遅れた製造指図」のような、調達・生産管理・製造をまたぐ問いに答えられます。
+発注明細と所要は、所要の `supply_po_line_id`（引当した発注明細ID）で対応付けます（部品IDだけでは結合しません）。所要から製造指図 → 製品、部品へと辿ることで、「部品の入荷遅れで着手が遅れうる製造指図」のような、調達・生産管理・製造をまたぐ問いに答えられます。
 
 ## ontology ファイルについて
 
@@ -63,10 +63,13 @@ context-layer-poc/
 
 質問と期待値は、上記の記事の「試してみた」にあります。期待値は、サンプルデータからSQLで集計した値を、別途Pythonでも検算しています。
 
-## 未確認の点
+## 検証の範囲と制限
 
-- Snowflake側のSQL（特に複数のテーブルをまたぐ `SV_PRODUCTION`）は、実行して確認していません。集計が想定どおりにならない場合は、Semantic Viewを分割するなどの調整が必要です
-- Ontology Viewer での表示は確認していません（スキーマ検証のみ）
+- Skillはモデルへの手順の指示で、Snowflakeのツール呼び出しを技術的に遮断するものではありません。12問の質問セットでは、Snowflakeに問い合わせる前にGoogleドライブを参照する動作を確認しています
+- 領域間の参照はID項目と `description` で表現しており、Claudeが複数ファイルを読み合わせて解釈します。ファイルをまたぐ参照整合性の検証や、統合したグラフとしての探索は行っていません
+- Object Ontology形式は拡張機能独自のもので、W3CのOWLなどの標準形式ではありません。Ontology Viewerでは、図として表示できることを確認しています（定義の業務上の妥当性の確認ではありません）
+- Semantic Viewには部品表（`DIM_BOM`）を含めていません。製品を構成する部品は、製造指図の所要に現れる部品で代用しています
+- `部品起因の着手遅れ` は、引当した発注明細の最終入荷日が所要日より後の製造指図を抽出する定義です。実際に着手が遅れたか、原因が部品かどうかは判定していません
 
 ## 注意
 

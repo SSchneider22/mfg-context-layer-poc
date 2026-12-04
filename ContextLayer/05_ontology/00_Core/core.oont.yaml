@@ -5,7 +5,7 @@ namespace: urn:example:mfg:core#
 objectTypes:
   Partner:
     displayName: 取引先
-    description: 【意味】取引の相手方となる企業・組織の最上位概念。【関係】仕入先は取引先の一種（サブタイプ）。得意先など他の相手方も同じ階層に追加できる
+    description: 【意味】取引の相手方となる企業・組織の最上位概念。【関係】仕入先は、取引先IDで取引先に紐づく。取引先は物理テーブルを持たない上位の概念。得意先など他の相手方も同じ階層に追加できる
     primaryKey: partnerId
     titleProperty: name
     icon: 🏢
@@ -211,8 +211,8 @@ objectTypes:
         description: 製品1台あたりの使用数量
 linkTypes:
   supplierIsPartner:
-    displayName: 取引先の一種
-    description: 仕入先は取引先のサブタイプ
+    displayName: 紐づく取引先
+    description: 仕入先が紐づく取引先
     from:
       objectType: Supplier
       name: partner
