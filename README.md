@@ -2,7 +2,11 @@
 
 製造業（部品調達・生産管理・製造）のコンテキストレイヤー検証用ファイル一式です。
 
-Googleドライブ上に置いたコンテキストレイヤー（catalog / 用語集 / オントロジー）を、Claudeから必ず参照させたうえでSnowflakeを分析し、分析精度が向上するかを検証するためのファイルです。
+Googleドライブ上に置いたコンテキストレイヤー（catalog / 用語集 / オントロジー）を、Claudeから必ず参照させたうえでSnowflakeを分析する構成を検証するためのファイルです。
+
+検証の手順と結果は、次の記事にまとめています。
+
+https://dev.classmethod.jp/articles/query-with-context-layer-and-snowflake-cortex-agent-for-manufacturing/
 
 ## 構成
 
@@ -55,9 +59,9 @@ context-layer-poc/
 3. `skill/manufacturing-context-analyst.zip` を、Claude の Skill としてアップロードする
 4. Claude に Googleドライブのコネクタと、Snowflake のカスタムコネクタ（MCPサーバー `MCP_MFG`）を接続する
 
-## 検証の質問（15問）と期待値（2026年10月）
+## 検証の質問（12問）と期待値（2026年10月）
 
-質問と期待値は、このリポジトリを使った検証記事の「試してみた」にあります（記事公開後にリンクを追記します）。期待値は、サンプルデータからSQLで集計した値を、別途Pythonでも検算しています。
+質問と期待値は、上記の記事の「試してみた」にあります。期待値は、サンプルデータからSQLで集計した値を、別途Pythonでも検算しています。
 
 ## 未確認の点
 
